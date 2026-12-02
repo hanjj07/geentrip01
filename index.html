@@ -97,7 +97,7 @@ body{word-break:keep-all;font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;color:
 #prog .dot.done{background:var(--y)}
 #prog .flag{position:absolute;right:4px;top:0;font-family:Jua;font-size:14px;color:var(--gd)}
 .ib{pointer-events:auto;border:0;background:rgba(255,255,255,.92);border-radius:50%;width:40px;height:40px;font-family:Jua;font-size:15px;color:var(--gd);cursor:pointer}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--gd);color:#fff;font-family:Jua;font-size:20px;border-radius:16px;padding:10px 18px;white-space:nowrap;display:none;pointer-events:none;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:var(--gd);color:#fff;font-family:Jua;font-size:20px;border-radius:16px;padding:10px 18px;white-space:normal;max-width:92%;width:max-content;text-align:center;word-break:keep-all;display:none;pointer-events:none;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 /* tip / quiz / result */
 .mid{justify-content:flex-start}.mid>.card{margin:auto 0}
 .tag{display:inline-block;background:var(--g);color:#fff;border-radius:99px;padding:3px 12px;font-size:14px;font-family:Jua}
@@ -177,7 +177,7 @@ body{word-break:keep-all;font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;color:
     <div class="card">
       <h3>권역마다 게임이 달라요</h3>
       <div class="how">
-        <div><i style="background:#36b96b">주</i><span><b>주행</b> (서울·광주) 장벽을 피해 달리고 정류장에서 경사로를 펴요.</span></div>
+        <div><i style="background:#36b96b">주</i><span><b>주행</b> (서울·광주) 장벽을 피해 달리고, 정류장에선 인도 쪽 차선으로 와서 승객을 태워요.</span></div>
         <div><i style="background:#2f6fd6">P</i><span><b>주차</b> (대전·부산) 꾹 눌러 움직여 주차칸에 딱 맞게 세워요. 빗금은 비워두기!</span></div>
         <div><i style="background:#e2483d">신</i><span><b>교통법규</b> (강원·대구) 신호, 횡단보도 일시정지, 어린이보호구역 30km/h를 지켜요.</span></div>
         <div><i style="background:#d99a00">정</i><span><b>정비</b> (전북·제주) 세차, 타이어 공기압, 안전 점검을 해요.</span></div>
@@ -386,8 +386,8 @@ function update(dt){
     G.speed+=(target-G.speed)*Math.min(1,dt*2);
     G.bat=Math.max(0,G.bat-dt*3.4);
     // 다음 정류장
-    if(G.stopsDone<3&&p>=STOPS[G.stopsDone]-.035&&G.stop<0){G.stop=G.stopsDone;G.ents=G.ents.filter(e=>e.x<L.vx);G.lane=2;
-      G.ents.push({k:'stop',x:W+40,lane:3});toast('초록 정류장이 보여요!',1300)}
+    if(G.stopsDone<3&&p>=STOPS[G.stopsDone]-.035&&G.stop<0){G.stop=G.stopsDone;G.ents=G.ents.filter(e=>e.x<L.vx);
+      G.ents.push({k:'stop',x:W+280,lane:3,fam:FAM[(G.famIdx+G.stopsDone)%FAM.length]});toast('초록 정류장! 맨 아래 차선(인도 쪽)으로 가요',1800)}
     if(G.stopsDone>=3&&p>=.985&&!G.arrSpawn){G.arrSpawn=1;G.ents=G.ents.filter(e=>e.x<L.vx);G.ents.push({k:'dest',x:W+60,lane:3})}
     // 생성
     G.spawn-=dt;
@@ -399,8 +399,11 @@ function update(dt){
   }
   const v=G.speed*dt;G.dist+=v;
   for(const e of G.ents){e.x-=v;
-    if(e.k==='stop'&&!e.done&&G.phase==='drive'){const tx=L.vx+L.vw*.28;const d=e.x-tx;G.speed=Math.min(G.speed,Math.max(30,d*2.2));
-      if(d<=2){e.x=tx;G.speed=0;G.phase='gauge';G.gauge={c:.3+Math.random()*.4,w:[.24,.19,.15][G.stopsDone],t:Math.random()*3,sp:2.2+G.stopsDone*.5,tries:0,msg:''};}}
+    if(e.k==='stop'&&!e.done&&G.phase==='drive'){const tx=L.vx+L.vw*.28;const d=e.x-tx,atStop=Math.round(G.ly)===2;
+      /* 인도 쪽 차선(맨 아래)에 있어야 정류장에 설 수 있음. 못 오면 감점 + 승객 못 태움 */
+      if(atStop)G.speed=Math.min(G.speed,Math.max(30,d*2.2));
+      if(d<=2&&!atStop){e.done=1;e.missed=1;G.stop=-1;G.stopsDone++;G.missed=(G.missed||0)+1;minus(20,'승객 못 태움','정류장 지나침! 승객 못 태움',L.vx+L.vw*.5)}
+      else if(d<=2){e.x=tx;G.speed=0;G.phase='gauge';G.gauge={c:.3+Math.random()*.4,w:[.24,.19,.15][G.stopsDone],t:Math.random()*3,sp:2.2+G.stopsDone*.5,tries:0,msg:''};}}
     if(e.k==='dest'&&G.phase==='drive'){const tx=L.vx+L.vw*1.25;const d=e.x-tx;G.speed=Math.min(G.speed,Math.max(30,d*2));
       if(d<=2){e.x=tx;G.speed=0;G.phase='arrive';G.arr=0;sfx.fan();buzz([30,40,30])}}
     if(e.lane<3&&!e.hit&&Math.round(G.ly)===e.lane&&e.x>L.vx+L.vw*.12&&e.x<L.vx+L.vw*.92){
@@ -432,7 +435,7 @@ $('#bGo').onclick=()=>{show(null);sfx.ok();if(G.type==='drive'){G.stopsDone++;G.
 
 /* ===================== 게임 종류별 규칙 ===================== */
 const GT={
- drive:{n:'주행',c:'#36b96b',h:'초록길 주행',rules:[['위','초록이보다 위를 누르면 위 차선, 아래를 누르면 아래 차선'],['턱','장벽 감점: 계단 -50, 높은 턱 -30, 공사 구간 -20'],['잎','초록잎 +10, 번개 +5(전기 충전)'],['정','정류장 경사로: 연두 +20, 초록 +10, 회색 -5']]},
+ drive:{n:'주행',c:'#36b96b',h:'초록길 주행',rules:[['위','초록이보다 위를 누르면 위 차선, 아래를 누르면 아래 차선'],['턱','장벽 감점: 계단 -50, 높은 턱 -30, 공사 구간 -20'],['잎','초록잎 +10, 번개 +5(전기 충전)'],['정','정류장에선 맨 아래 차선(인도 쪽)으로 와서 서요. 못 오면 -20, 승객을 못 태워요'],['경','경사로: 연두 +20, 초록 +10, 회색 -5']]},
  park:{n:'주차',c:'#2f6fd6',h:'초록이 주차 챌린지',rules:[['꾹','화면을 꾹 누르면 앞으로, 손을 떼면 브레이크'],['P','흰 주차칸 안에 딱 맞게 멈추면 성공! 칸 한가운데 +30, 칸 안 +15'],['빗','노란 빗금은 주차불가 구역: 침범하면 -10'],['콘','콘에 닿으면 -15']]},
  rule:{n:'교통법규',c:'#e2483d',h:'안전운전 교통법규',rules:[['꾹','화면을 꾹 누르면 가속, 손을 떼면 브레이크'],['신','빨간불에 정지선 앞에서 멈추면 +20 / 신호위반 -30 / 노란불 통과 -10'],['보','횡단보도: 보행자가 손을 들면 멈춰요 +10 / 아무도 없어도 일시정지 +5 / 그냥 지나가면 감점'],['30','어린이보호구역 30km/h 지키면 +20 / 과속 -20']]},
  fix:{n:'정비',c:'#d99a00',h:'초록이 정비소',rules:[['세','세차: 얼룩을 손가락으로 문질러요. 하나에 +3, 시간 안에 못 지우면 하나에 -2'],['타','타이어: 꾹 눌러 공기를 넣고 초록에서 떼요. 연두 +20, 초록 +10, 많음 -5, 과다 -10'],['점','안전 점검: 휠체어 탑승 전 점검 3가지를 골라요. 정답 +10, 오답 -5']]}
@@ -697,7 +700,7 @@ function drawEnt(e){const L=lay(),y=e.lane<3?laneY(e.lane)+L.lh*.32:L.rb+5+H*.05
   else if(e.k==='leaf'){const b=Math.sin(G.t*6+x*.05)*4;ctx.translate(0,-26+b);ctx.fillStyle='#2fa85a';ctx.beginPath();ctx.ellipse(0,0,15,9,-.5,0,7);ctx.fill();ctx.strokeStyle='#bff0c9';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-10,6);ctx.lineTo(10,-6);ctx.stroke()}
   else if(e.k==='bolt'){const b=Math.sin(G.t*6+x*.05)*4;ctx.translate(0,-28+b);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.strokeStyle='#ffb400';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#ffb400';ctx.beginPath();ctx.moveTo(3,-11);ctx.lineTo(-7,2);ctx.lineTo(0,2);ctx.lineTo(-3,11);ctx.lineTo(7,-2);ctx.lineTo(0,-2);ctx.fill()}
   else if(e.k==='stop'){const px=L.vw*.62/s;ctx.fillStyle='#2b6e45';ctx.fillRect(px,-96,5,96);ctx.fillStyle='#1f8a4c';rr(px-26,-122,58,32,8);ctx.fill();ctx.fillStyle='#fff';ctx.font='15px Jua';ctx.textAlign='center';ctx.fillText('초록',px+3,-108);ctx.fillText('정류장',px+3,-94);
-    if(!e.boarded){const fam=G.fam||FAM[(G.famIdx+G.stopsDone)%FAM.length];fam.p.forEach((p,i)=>person(-40-i*30+70,0,p[0],p[1],1))}}
+    if(!e.boarded){const fam=e.fam||G.fam||FAM[0];fam.p.forEach((p,i)=>person(-40-i*30+70,0,p[0],p[1],1));if(e.missed)tag('아쉬워요, 다음에 만나요',-74)}}
   else if(e.k==='dest'){ctx.fillStyle='#7a5a3a';ctx.fillRect(-4,-110,8,110);ctx.fillStyle='#8b6a45';rr(-70,-150,140,52,10);ctx.fill();ctx.strokeStyle='#5d4329';ctx.lineWidth=3;ctx.stroke();
     ctx.fillStyle='#fff8e6';ctx.font='15px Jua';ctx.textAlign='center';ctx.fillText('도착',0,-130);ctx.font='17px Jua';ctx.fillText(G.r.dest,0,-110);
     for(const dx of[-60,62]){ctx.fillStyle='#2f8f4e';ctx.beginPath();ctx.moveTo(dx,-80);ctx.lineTo(dx-22,0);ctx.lineTo(dx+22,0);ctx.fill()}}
