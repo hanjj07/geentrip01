@@ -166,7 +166,7 @@ body{word-break:keep-all;font:16px/1.5 "Gowun Dodum",system-ui,sans-serif;color:
       <div class="how">
         <div><i style="background:#36b96b">주</i><span><b>주행</b> (서울·광주) 장벽을 피해 달리고 정류장에서 경사로를 펴요.</span></div>
         <div><i style="background:#2f6fd6">P</i><span><b>주차</b> (대전·부산) 꾹 눌러 움직여 주차칸에 딱 맞게 세워요. 빗금은 비워두기!</span></div>
-        <div><i style="background:#e2483d">신</i><span><b>교통법규</b> (강원·대구) 신호, 횡단보도, 어린이보호구역 30km/h를 지켜요.</span></div>
+        <div><i style="background:#e2483d">신</i><span><b>교통법규</b> (강원·대구) 신호, 횡단보도 일시정지, 어린이보호구역 30km/h를 지켜요.</span></div>
         <div><i style="background:#d99a00">정</i><span><b>정비</b> (전북·제주) 세차, 타이어 공기압, 안전 점검을 해요.</span></div>
         <div><i style="background:#14301f">퀴</i><span>끝나면 권역마다 다른 <b>퀴즈 3문제</b>! 정답 하나에 +100점. 감점으로 점수가 마이너스가 될 수도 있어요.</span></div>
       </div>
@@ -332,7 +332,7 @@ function newGame(r){
 }
 $('#bPlay').onclick=()=>{show(null);$('#hud').classList.add('on');mode='play';beep(660,.08,'triangle');
   toast(G.type==='drive'?G.r.n+' 출발! '+G.r.dest+'까지':G.type==='park'?'첫 번째 주차칸을 찾아요':G.type==='rule'?'안전운전 출발!':'세차부터 시작!',1500)};
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));if(['title','regions','howto','board'].includes(id)){mode='title';$('#hud').classList.remove('on');try{G&&(G.hold=false)}catch(e){}}}
 let toastT=0;function toast(m,ms=1200,bad){const t=$('#toast');t.textContent=m;t.style.background=bad?'#d9433a':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms)}
 
 /* ---------- 입력 ---------- */
@@ -346,6 +346,10 @@ cv.addEventListener('pointerdown',e=>{
   else if(G.phase==='gauge')hitGauge();
 });
 cv.addEventListener('pointermove',e=>{if(mode==='play'&&G.type==='fix'){const r=cv.getBoundingClientRect();fixMove(e.clientX-r.left,e.clientY-r.top)}});
+const tp=e=>{const r=cv.getBoundingClientRect(),t=e.touches[0]||e.changedTouches[0];return[t.clientX-r.left,t.clientY-r.top]};
+cv.addEventListener('touchstart',e=>{if(mode==='play'&&G&&G.type==='fix'&&G.k==='wash'){e.preventDefault();if(!G.down){const[x,y]=tp(e);fixDown(x,y)}}},{passive:false});
+cv.addEventListener('touchmove',e=>{if(mode==='play'&&G&&G.type==='fix'){e.preventDefault();const[x,y]=tp(e);fixMove(x,y)}},{passive:false});
+cv.addEventListener('touchend',e=>{if(mode==='play'&&G&&G.type==='fix'&&G.k==='wash')G.down=0});
 const relP=()=>{if(!G)return;if(G.type==='fix')fixUp();else G.hold=false};cv.addEventListener('pointerup',relP);cv.addEventListener('pointercancel',relP);
 addEventListener('keyup',e=>{if(e.key===' '&&G&&mode==='play'){if(G.type==='fix')fixUp();else if(G.type!=='drive')G.hold=false}});
 addEventListener('keydown',e=>{if(mode!=='play')return;if(G.type!=='drive'){if(e.key===' '){e.preventDefault();if(G.type==='fix'){if(!G.down)fixDown(0,0)}else G.hold=true}return}if(G.phase==='drive'){if(e.key==='ArrowUp')move(-1);if(e.key==='ArrowDown')move(1)}else if(G.phase==='gauge'&&(e.key===' '||e.key==='Enter'))hitGauge()});
@@ -417,21 +421,21 @@ $('#bGo').onclick=()=>{show(null);sfx.ok();if(G.type==='drive'){G.stopsDone++;G.
 const GT={
  drive:{n:'주행',c:'#36b96b',h:'초록길 주행',rules:[['위','초록이보다 위를 누르면 위 차선, 아래를 누르면 아래 차선'],['턱','장벽 감점: 계단 -50, 높은 턱 -30, 공사 구간 -20'],['잎','초록잎 +10, 번개 +5(전기 충전)'],['정','정류장 경사로: 연두 +20, 초록 +10, 회색 -5']]},
  park:{n:'주차',c:'#2f6fd6',h:'초록이 주차 챌린지',rules:[['꾹','화면을 꾹 누르면 앞으로, 손을 떼면 브레이크'],['P','흰 주차칸 안에 딱 맞게 멈추면 성공! 칸 한가운데 +30, 칸 안 +15'],['빗','노란 빗금은 주차불가 구역: 침범하면 -10'],['콘','콘에 닿으면 -15']]},
- rule:{n:'교통법규',c:'#e2483d',h:'안전운전 교통법규',rules:[['꾹','화면을 꾹 누르면 가속, 손을 떼면 브레이크'],['신','빨간불에 정지선 앞에서 멈추면 +20 / 신호위반 -30 / 노란불 통과 -10'],['보','보행자가 건너면 기다려요 +20 / 먼저 지나가면 -40'],['30','어린이보호구역 30km/h 지키면 +20 / 과속 -20']]},
+ rule:{n:'교통법규',c:'#e2483d',h:'안전운전 교통법규',rules:[['꾹','화면을 꾹 누르면 가속, 손을 떼면 브레이크'],['신','빨간불에 정지선 앞에서 멈추면 +20 / 신호위반 -30 / 노란불 통과 -10'],['보','횡단보도: 보행자가 손을 들면 멈춰요 +10 / 아무도 없어도 일시정지 +5 / 그냥 지나가면 감점'],['30','어린이보호구역 30km/h 지키면 +20 / 과속 -20']]},
  fix:{n:'정비',c:'#d99a00',h:'초록이 정비소',rules:[['세','세차: 얼룩을 손가락으로 문질러요. 하나에 +3, 시간 안에 못 지우면 하나에 -2'],['타','타이어: 꾹 눌러 공기를 넣고 초록에서 떼요. 연두 +20, 초록 +10, 많음 -5, 과다 -10'],['점','안전 점검: 휠체어 탑승 전 점검 3가지를 골라요. 정답 +10, 오답 -5']]}
 };
 const TIP2={
  park:[['빗금은 주차불가','노란 빗금 구역은 차를 세울 수 없는 곳이에요. 주차칸 안에만 딱 맞게 세워요.'],
        ['경사로 펼 자리 확인','초록이(PV5 WAV)는 옆문으로 경사로가 내려와요. 옆쪽 공간이 넉넉한 곳에 세워야 해요.'],
        ['빠르게보다 정확하게','여행자가 안전하게 타고 내릴 수 있도록, 주차는 속도보다 정확함이 먼저예요.']],
- fix:[['깨끗한 차, 기분 좋은 여행','다음 여행자도 기분 좋게 탈 수 있도록 차를 깨끗하게 챙겨요.'],
+ fix:[['세차 반납 시 사용일 추가!','초록여행 차량을 세차해서 반납하면 사용일이 추가돼요. 다음 여행자도 기분 좋게 탈 수 있어요.'],
       ['출발 전 타이어 점검','공기압이 알맞아야 안전하고, 전기차 효율도 좋아져요.'],
       ['전기차는 엔진오일이 없어요','초록이(PV5)는 전기차라 엔진오일 대신 배터리, 타이어, 브레이크와 경사로를 잘 살펴요.']]
 };
 function minus(p,label,msg,x,y,quiet){G.score-=p;const m=G.minus[label]||(G.minus[label]={c:0,p:0});m.c++;m.p+=p;pop('-'+p,'#e2483d',x??W/2,y);if(!quiet){sfx.hit();buzz(p>=30?90:50);toast(msg+'  -'+p+'점',1100,1)}}
 function plus(p,msg,x,y){G.score+=p;pop('+'+p,'#1f8a4c',x??W/2,y);sfx.ok();if(msg)toast(msg+'  +'+p+'점',1000)}
 function drivePhys(dt,vmax){if(G.hold)G.v=Math.min(vmax,G.v+300*dt);else G.v=Math.max(0,G.v-520*dt);G.pos+=G.v*dt;if(G.v>0)G.moved=1}
-const VX=()=>W*.32,vlen=()=>lay().vw*.9;
+const VX=()=>W*(G&&G.type==='rule'?.25:.32),vlen=()=>lay().vw*.9;
 function drawCar(x,yb,vw,ramp,bob=0){const dh=vw*(sp.drive.height/sp.drive.width||.536),oh=vw*(sp.open.height/sp.open.width||.524),top=yb-dh+bob;
   ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x+vw*.5,yb-2,vw*.48,vw*.05,0,0,7);ctx.fill();
   if(ramp<1){ctx.save();ctx.globalAlpha=1-ramp;ctx.drawImage(sp.drive,x,top,vw,dh);ctx.restore()}
@@ -476,26 +480,32 @@ function renPark(){const L=lay(),vx=VX(),sx=w=>vx+(w-G.pos),sl=G.slot;drawBG(G.r
 
 /* ---------- 교통법규 (강원·대구) ---------- */
 function ruleInit(){G.pos=0;G.v=0;G.ly=1;G.lane=1;G.phase='rule';G.arrText=G.r.dest+' 도착!';G.arrSub='안전운전 성공! 이제 퀴즈를 풀어볼까요?';
-  const seq=G.r.id==='gangwon'?['light','cross','school','cross','light','school']:['cross','light','school','light','cross','school'];
-  G.ev=seq.map((k,i)=>({k,x:700+i*950,st:'green',t:0,ped:-1,waited:0,done:0,who:i}));G.evi=0;G.destX=700+seq.length*950+250}
+  const seq=G.r.id==='gangwon'?['light','crossP','school','cross0','light','school']:['crossP','light','school','light','cross0','school'];
+  G.ev=seq.map((k,i)=>({k:k.startsWith('cross')?'cross':k,hasPed:k==='crossP',x:700+i*950,st:'green',t:0,ped:-1,waited:0,done:0,who:i}));G.evi=0;G.destX=700+seq.length*950+250}
 const frontX=()=>G.pos+vlen()/2,kmh=()=>Math.round(G.v/6);
 function inSchool(){const f=frontX();return G.ev.some(e=>e.k==='school'&&f>=e.x&&f<=e.x+640)}
 function updRule(dt){
   for(const e of G.ev){if(e.k==='light'&&e.trig){e.t+=dt;if(e.st==='yellow'&&e.t>1.1){e.st='red';e.t=0}else if(e.st==='red'&&e.t>2.8){e.st='green';e.t=0}}
-    if(e.k==='cross'&&e.ped>=0&&e.ped<1)e.ped=Math.min(1,e.ped+dt/3.4)}
+    if(e.k==='cross'&&e.ped>=0&&e.ped<1)e.ped=Math.min(1,e.ped+dt/3.0)}
   if(G.phase==='rule'){const f0=frontX();drivePhys(dt,360);const f=frontX();
     for(const e of G.ev){if(e.done)continue;const d=e.x-f;
       if(e.k==='light'){if(!e.trig&&d<400){e.trig=1;e.st='yellow';e.t=0}
         if(e.st==='red'&&G.v<8&&d>0&&d<170)e.waited=1;
         if(f0<e.x&&f>=e.x){e.done=1;G.evi++;if(e.st==='red')minus(30,'신호 위반','빨간불=정지',VX());else if(e.st==='yellow')minus(10,'노란불 통과','노란불=멈출 준비',VX());else if(e.waited)plus(20,'신호 지킴',VX())}}
-      else if(e.k==='cross'){if(e.ped<0&&d<420)e.ped=0;const occ=e.ped>=0&&e.ped<1;
-        if(occ&&G.v<8&&d>0&&d<220)e.waited=1;
-        if(f0<e.x&&f>=e.x){e.done=1;G.evi++;if(occ)minus(40,'보행자 보호 위반','보행자 먼저!',VX());else if(e.waited)plus(20,'보행자 보호',VX())}}
+      else if(e.k==='cross'){
+        /* 보행자가 손을 들고 기다림 → 멈추면 +10 후 건너감(건너는 동안 차는 대기). 빈 횡단보도 일시정지 +5. 그냥 지나가면 감점 */
+        if(!e.stopped&&G.v<8&&d>0&&d<160&&G.moved){e.stopped=1;if(e.hasPed){plus(10,'손 든 보행자 앞 정지',VX());e.ped=0}else plus(5,'일시정지 확인',VX())}
+        if(e.hasPed&&e.ped>=0&&e.ped<1){G.v=0;G.hold=false}
+        if(f0<e.x&&f>=e.x){e.done=1;G.evi++;if(!e.stopped){if(e.hasPed)minus(10,'보행자 앞 미정지','손 든 보행자! 멈춰요',VX());else minus(5,'횡단보도 미정지','횡단보도=일시정지',VX())}}}
       else if(e.k==='school'){const cam=e.x+430;if(f0<e.x&&f>=e.x)toast('어린이보호구역! 30km/h 이하로',1300);
         if(f0<cam&&f>=cam){e.done=1;G.evi++;if(kmh()>30){G.flash=.35;minus(20,'어린이보호구역 과속','과속 단속! '+kmh()+'km/h',VX())}else plus(20,'안전 속도 '+kmh()+'km/h',VX())}}}
     if(f>=G.destX){G.phase='arrive';G.arr=0;G.hold=false;sfx.fan()}}
   else if(G.phase==='arrive'){G.v=Math.max(0,G.v-600*dt);G.pos+=G.v*dt;G.arr+=dt;if(G.arr>2.2&&!G.qs)startQuiz()}
   const over=inSchool()&&kmh()>30;$('#info').textContent='속도 '+kmh()+'km/h'+(inSchool()?' · 제한 30':'');$('#info').style.color=over?'#e2483d':'';G.prog=G.evi/G.ev.length}
+function drawPed(p,s){ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);person(0,0,p.k,p.c,1);if(p.kid)person(22,0,'c','#ffcc4d',1);
+  if(p.up){const sx=p.k==='w'?0:6,sy=p.k==='w'?-34:-42,wv=Math.sin(G.t*8)*3;ctx.strokeStyle='#f2c39b';ctx.lineWidth=4;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+8+wv,sy-24);ctx.stroke();ctx.fillStyle='#f2c39b';ctx.beginPath();ctx.arc(sx+8+wv,sy-27,4,0,7);ctx.fill();
+    ctx.restore();tagAt('건널게요!',p.x,p.y-80*s);return}
+  ctx.restore()}
 function renRule(){const L=lay(),vx=VX(),sx=w=>vx+(w-G.pos);drawBG(G.r,G.pos);const s=L.lh/60;
   for(const e of G.ev){const X=sx(e.x);if(X<-800||X>W+200)continue;
     if(e.k==='school'){const X2=sx(e.x+640);ctx.fillStyle='rgba(226,72,61,.3)';ctx.fillRect(X,L.rt,X2-X,L.rb-L.rt);
@@ -507,12 +517,12 @@ function renRule(){const L=lay(),vx=VX(),sx=w=>vx+(w-G.pos);drawBG(G.r,G.pos);co
       ['red','yellow','green'].forEach((c,i)=>{ctx.fillStyle=e.st===c?{red:'#ff4b3e',yellow:'#ffc83d',green:'#3ddc7a'}[c]:'#454b53';ctx.beginPath();ctx.arc(px,L.rt-169+i*21,8,0,7);ctx.fill()});tagAt('정지선',X,L.rb+22)}
     if(e.k==='cross'){ctx.fillStyle='rgba(255,255,255,.92)';const n=7,hh=(L.rb-L.rt-6)/n;for(let i=0;i<n;i++)ctx.fillRect(X,L.rt+3+i*hh,70,hh*.55)}}
   drawEnt({k:'dest',x:sx(G.destX+90),lane:3});
-  const peds=[];for(const e of G.ev)if(e.k==='cross'){const X=sx(e.x+35);if(X<-60||X>W+60)continue;const yA=L.rb+H*.05,yB=L.rt-8,t=Math.max(0,Math.min(1,e.ped));
-    peds.push({x:X,y:e.ped<0?yA:yA+(yB-yA)*t,k:e.who%2?'w':'a',c:e.who%2?'#ef6b8a':'#5b8def',kid:!(e.who%2)})}
+  const peds=[];for(const e of G.ev)if(e.k==='cross'){const X=sx(e.x+14);if(X<-60||X>W+60)continue;const yA=L.rb+H*.05,yB=L.rt-8,t=Math.max(0,Math.min(1,e.ped));
+    if(!e.hasPed)continue;peds.push({x:X,y:e.ped<0?yA:yA+(yB-yA)*t,k:e.who%2?'w':'a',c:e.who%2?'#ef6b8a':'#5b8def',kid:!(e.who%2),up:e.ped<0})}
   const carY=laneY(1)+L.lh*.38;
-  for(const p of peds)if(p.y<carY){ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);person(0,0,p.k,p.c,1);if(p.kid)person(22,0,'c','#ffcc4d',1);ctx.restore()}
+  for(const p of peds)if(p.y<carY)drawPed(p,s)
   drawCar(vx-L.vw/2,carY,L.vw,0,G.v>5?Math.sin(G.t*22)*1.2:0);
-  for(const p of peds)if(p.y>=carY){ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);person(0,0,p.k,p.c,1);if(p.kid)person(22,0,'c','#ffcc4d',1);ctx.restore()}
+  for(const p of peds)if(p.y>=carY)drawPed(p,s)
   if(G.flash>0){ctx.fillStyle='rgba(255,255,255,'+G.flash*2+')';ctx.fillRect(0,0,W,H)}
   if(G.phase==='rule'){drawPedal();if(!G.moved)hint('꾹 누르면 가속, 떼면 브레이크',L.rt-L.lh*1.6)}
   drawPops();if(G.phase==='arrive')drawArrive()}
@@ -529,18 +539,21 @@ function startTask(){G.k=['wash','tire','check'][G.task];G.prog=G.task/3;$('#inf
     G.time=12;G.wdone=0;toast('얼룩을 손가락으로 문질러요!',1300)}
   if(G.k==='tire'){G.tire=0;G.psi=18;toast('꾹 눌러 공기를 넣고 초록에서 떼요',1500)}
   if(G.k==='check'){G.ramp=0;G.phase='rampup'}}
-function fixDown(x,y){G.down=1;G.lx=x;G.ly2=y;if(G.k==='tire'&&G.phase==='fix')G.hold=true;if(G.k==='wash')rub(x,y,6)}
-function fixMove(x,y){if(!G.down)return;const d=Math.hypot(x-G.lx,y-G.ly2);G.lx=x;G.ly2=y;if(G.k==='wash')rub(x,y,d)}
+function fixDown(x,y){G.down=1;G.lx=x;G.ly2=y;if(G.k==='tire'&&G.phase==='fix')G.hold=true;if(G.k==='wash')rubSeg(x,y,x,y,14)}
+function fixMove(x,y){if(!G.down)return;const x0=G.lx,y0=G.ly2,d=Math.hypot(x-x0,y-y0);if(d<1)return;G.lx=x;G.ly2=y;if(G.k==='wash')rubSeg(x0,y0,x,y,d)}
 function fixUp(){G.down=0;if(G.k==='tire'&&G.phase==='fix'&&G.hold){G.hold=false;tireRelease()}G.hold=false}
-function rub(x,y,d){if(G.phase!=='fix')return;for(const s of G.spots){if(s.ok)continue;if(Math.hypot(s.x-x,s.y-y)<s.r*1.5){s.rub+=d+2;for(let i=0;i<2;i++)G.bub.push({x:x+(Math.random()-.5)*20,y:y+(Math.random()-.5)*20,r:3+Math.random()*6,a:1});
-    if(s.rub>s.r*2.4){s.ok=1;G.wdone++;G.score+=3;pop('+3','#1f8a4c',s.x,s.y-10);beep(900,.06,'triangle',.05,200)}}}}
+/* 손가락이 지나간 선분 전체로 얼룩을 닦음 (빠르게 문질러도 인식) */
+function segDist(px,py,x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,l=dx*dx+dy*dy;let t=l?((px-x0)*dx+(py-y0)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x0+dx*t),py-(y0+dy*t))}
+function rubSeg(x0,y0,x1,y1,d){if(G.phase!=='fix')return;for(const s of G.spots){if(s.ok)continue;if(segDist(s.x,s.y,x0,y0,x1,y1)<s.r*1.8){s.rub+=Math.min(d,s.r*1.2)+3;
+    if(Math.random()<.6)G.bub.push({x:x1+(Math.random()-.5)*20,y:y1+(Math.random()-.5)*20,r:3+Math.random()*6,a:1});
+    if(s.rub>s.r*1.6){s.ok=1;G.wdone++;G.score+=3;pop('+3','#1f8a4c',s.x,s.y-10);beep(900,.06,'triangle',.05,200)}}}}
 function tirePos(){const b=carBox();return G.tire===0?{x:b.x+b.vw*.17,y:b.top+b.dh*.81}:{x:b.x+b.vw*.75,y:b.top+b.dh*.84}}
 function tireRelease(){const p=G.psi,tp=tirePos();
   if(p>=32&&p<=38){const pts=Math.abs(p-35)<=.9?20:10;plus(pts,pts===20?'연두! 딱 맞아요':'초록! 적정 공기압',tp.x,tp.y-40);G.tire++;G.psi=18;if(G.tire>=2){G.phase='tipwait';setTimeout(()=>openTip2('fix',1,'타이어 점검 완료','공기압 딱 좋아요!','다음 정비'),500)}else toast('이번엔 앞 타이어!',1100)}
   else if(p>38)
 {minus(5,'공기압 많음','조금 많아요',tp.x,tp.y-40);G.psi=24}
   else toast('조금 더 넣어요!',800)}
-function finishWash(){G.phase='tipwait';const left=G.spots.filter(s=>!s.ok).length;if(left)minus(left*2,'남은 얼룩','얼룩 '+left+'개 남음');else toast('반짝반짝! 깨끗해요',1000);
+function finishWash(){G.phase='tipwait';if(G.time<=0)toast('시간 종료!',900);const left=G.spots.filter(s=>!s.ok).length;if(left){minus(left*2,'남은 얼룩','얼룩 '+left+'개 남음')}else toast('반짝반짝! 세차 반납 시 사용일 추가',1500);
   setTimeout(()=>openTip2('fix',0,'세차 · 얼룩 '+G.wdone+'개 지움','세차 완료!','다음 정비'),600)}
 function fixNext(){G.task++;if(G.task>=3){G.phase='arrive';G.arr=0;sfx.fan();G.prog=1}else{G.phase='fix';startTask()}}
 const CHK=[['경사로 펼침·접힘 작동',1,'경사로가 부드럽게 펴지고 접히는지 확인해요.'],['휠체어 고정장치(벨트)',1,'휠체어가 움직이지 않게 단단히 잠기는지 확인해요.'],['탑승자 안전벨트',1,'휠체어에 앉은 여행자도 안전벨트를 매요.'],
@@ -559,9 +572,9 @@ function renFix(){const b=carBox();let g=ctx.createLinearGradient(0,0,0,b.yb);g.
   ctx.fillStyle='#1f8a4c';rr(W*.18,H*.115,W*.64,38,10);ctx.fill();ctx.fillStyle='#fff';ctx.font='19px Jua';ctx.textAlign='center';ctx.fillText('초록이 정비소',W/2,H*.115+26);
   ctx.fillStyle='#9aa3ab';ctx.fillRect(0,b.yb-6,W,H);ctx.fillStyle='#ffd23f';ctx.fillRect(0,b.yb+H*.035,W,6);ctx.fillStyle='#7d868e';ctx.fillRect(b.x+b.vw*.1,b.yb-6,b.vw*.8,8);
   const sh=G.shake>0?Math.sin(G.t*90)*4:0;drawCar(b.x+sh,b.yb,b.vw,G.ramp);
-  if(G.k==='wash'&&G.phase==='fix'){for(const s of G.spots){if(s.ok)continue;const k=1-Math.min(.8,s.rub/(s.r*2.4));ctx.fillStyle='rgba(116,80,46,'+(.88*k)+')';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.arc(s.x+s.r*.6,s.y-s.r*.4,s.r*.55,0,7);ctx.arc(s.x-s.r*.5,s.y+s.r*.4,s.r*.5,0,7);ctx.fill()}
+  if(G.k==='wash'&&G.phase==='fix'){for(const s of G.spots){if(s.ok)continue;const k=1-Math.min(.8,s.rub/(s.r*1.6));ctx.fillStyle='rgba(116,80,46,'+(.88*k)+')';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.arc(s.x+s.r*.6,s.y-s.r*.4,s.r*.55,0,7);ctx.arc(s.x-s.r*.5,s.y+s.r*.4,s.r*.5,0,7);ctx.fill()}
     for(const q of G.bub){ctx.strokeStyle='rgba(255,255,255,'+q.a+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.stroke()}
-    hint('세차 중 · 남은 시간 '+Math.max(0,Math.ceil(G.time))+'초',H*.24)}
+    hint('얼룩 '+(G.spots.length-G.wdone)+'개 남음 · '+Math.max(0,Math.ceil(G.time))+'초',H*.24);const bw=Math.min(W-60,300);ctx.fillStyle='rgba(255,255,255,.7)';rr(W/2-bw/2,H*.24+18,bw,8,4);ctx.fill();ctx.fillStyle=G.time<4?'#e2483d':'#36b96b';rr(W/2-bw/2,H*.24+18,bw*Math.max(0,G.time/12),8,4);ctx.fill()}
   if(G.k==='tire'&&G.phase==='fix'){const tp=tirePos(),pulse=6+Math.sin(G.t*6)*4;ctx.strokeStyle='#ffd23f';ctx.lineWidth=5;ctx.beginPath();ctx.arc(tp.x,tp.y,b.vw*.09+pulse,0,7);ctx.stroke();
     const w=Math.min(W-40,340),x=(W-w)/2,y=H*.27,f=v=>x+w*Math.min(1,v/50);ctx.fillStyle='rgba(255,255,255,.96)';rr(x-12,y-50,w+24,104,20);ctx.fill();
     ctx.fillStyle='#14301f';ctx.font='18px Jua';ctx.textAlign='center';ctx.fillText((G.tire===0?'뒤':'앞')+' 타이어 공기 넣기',W/2,y-24);
